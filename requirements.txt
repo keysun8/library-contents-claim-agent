@@ -1,0 +1,15 @@
+﻿fastapi==0.165.0
+google-genai==2.34.0
+httpx==0.28.1
+numpy==2.5.3
+opencv-contrib-python-headless==5.1.0.95
+opencv-python==5.0.0.93
+opencv-python-headless==5.0.0.93
+pillow==12.3.0
+pydantic==2.13.5
+pydantic_core==2.46.5
+python-dotenv==1.2.4
+torch==2.13.0+cu126
+torchvision==0.28.0+cu126
+transformers==5.17.0
+uvicorn==0.54.0

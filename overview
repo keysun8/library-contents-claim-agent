@@ -1,0 +1,20 @@
+library-claim-agent/
+├── .env.example
+├── requirements.txt
+├── app/
+│   ├── __init__.py
+│   ├── schemas.py                # Exact required JSON output contract + validation
+│   ├── capture_quality.py        # Real-time blur/glare detection & keyframe selector
+│   ├── live_agent.py             # FastAPI WebSocket server + Gemini 3.8 Live session
+│   ├── pipeline/
+│   │   ├── __init__.py
+│   │   ├── segmenter.py          # SAM 3 spine & non-book segmentation + dedup
+│   │   ├── depth_scale.py        # Depth Pro 2 + A4/ArUco calibration + room area
+│   │   ├── book_identifier.py    # Spine upright crop + Gemini 3.8 Flash + ISBN verify
+│   │   ├── pricer.py             # Local SerpApi pricing + FX fallback + appraisal gate
+│   │   └── assembler.py          # Deterministic totals, review_queue, HTML/PDF report
+│   └── run_pipeline.py           # End-to-end runner with latency & cost telemetry
+├── static/
+│   └── index.html                # Phone-ready camera + mic + live inventory UI
+└── eval/
+    └── evaluate.py               # Ground-truth scorer against all 8 pass bars

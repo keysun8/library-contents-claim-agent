@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Library Contents Claim Agent — Field Notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    margin: 0;
+    background: #141210;
+    color: #f4f4f5;
+  }
+  .shell {
+    max-width: 1420px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(320px, 460px) 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 960px) {
+    .workspace { grid-template-columns: 1fr; }
+  }
+
+  .console {
+    background: #1c1b19;
+    border: 1px solid #2e2b27;
+    border-radius: 14px;
+    padding: 14px;
+    position: sticky;
+    top: 14px;
+  }
+  @media (max-width: 960px) {
+    .console { position: static; }
+  }
+  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .topbar h2 { margin: 0; font-size: 1.05rem; }
+  .pill { display: inline-block; background: #2563eb; padding: 2px 10px; border-radius: 99px; font-size: 0.74rem; font-weight: 700; margin-left: 6px; vertical-align: middle; }
+
+  /* Camera & Mic device selectors (DroidCam / Iriun / Earbuds) */
+  .dev-row { display: flex; gap: 6px; margin-bottom: 8px; }
+  .dev-row select {
+    flex: 1;
+    min-width: 0;
+    background: #141311;
+    color: #e4e4e7;
+    border: 1px solid #3f3b36;
+    border-radius: 7px;
+    padding: 6px 8px;
+    font-size: 0.76rem;
+  }
+  #refreshDevBtn {
+    flex: 0 0 auto;
+    padding: 6px 9px;
+    border-radius: 7px;
+    background: #272522;
+    color: #e4e4e7;
+    border: 1px solid #3f3b36;
+    font-size: 0.78rem;
+  }
+
+  /* Camera container with floating Front/Back switch button */
+  .cam-wrap { position: relative; border-radius: 10px; overflow: hidden; background: #000; }
+  video { width: 100%; border-radius: 10px; background: #000; max-height: 40vh; object-fit: cover; display: block; }
+  video.mirror { transform: scaleX(-1); }
+  #flipCamBtn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 5;
+    flex: 0 0 auto;
+    padding: 7px 12px;
+    border-radius: 99px;
+    background: rgba(20, 18, 16, 0.78);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    backdrop-filter: blur(6px);
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  #flipCamBtn:active { transform: scale(0.96); }
+
+  .meta { font-size: 0.8rem; color: #a1a1aa; margin-top: 8px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .meter { display: inline-block; width: 68px; height: 8px; background: #333; border-radius: 4px; overflow: hidden; vertical-align: middle; }
+  .meter > i { display: block; height: 100%; width: 0%; background: #22c55e; transition: width 0.08s; }
+  .controls { display: flex; gap: 10px; margin: 12px 0 8px; }
+  button { flex: 1; padding: 11px; border: 0; border-radius: 9px; font-weight: 700; cursor: pointer; font-size: 0.9rem; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  #startBtn { background: #16a34a; color: #fff; }
+  #endBtn { background: #dc2626; color: #fff; }
+  .btn-ghost { flex: 0 0 auto; background: #272522; color: #e4e4e7; padding: 6px 11px; font-size: 0.78rem; border: 1px solid #3f3b36; }
+
+  #progressBox { display: none; margin-top: 10px; background: #172554; border: 1px solid #2563eb; border-radius: 9px; padding: 11px; font-size: 0.84rem; }
+  .spinner { display: inline-block; width: 13px; height: 13px; border: 2px solid #93c5fd; border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: middle; margin-right: 7px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .transcript-panel {
+    background: #141311;
+    border: 1px solid #2b2926;
+    border-radius: 10px;
+    padding: 11px;
+    margin-top: 10px;
+    max-height: 28vh;
+    overflow-y: auto;
+    font-size: 0.84rem;
+    line-height: 1.45;
+  }
+
+  /* Lined Field Notes Notebook */
+  .notebook {
+    position: relative;
+    background-color: #fdfbf2;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 29px,
+      #e8dfcf 30px
+    );
+    color: #231f20;
+    border-radius: 10px;
+    padding: 20px 26px 28px 66px;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+    min-height: 78vh;
+    overflow: hidden;
+  }
+  .notebook::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 52px;
+    width: 1.5px;
+    background: rgba(196, 98, 92, 0.38);
+  }
+  .hole {
+    position: absolute;
+    left: 16px;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: #141210;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.65);
+  }
+  .hole.h1 { top: 64px; }
+  .hole.h2 { top: 48%; }
+  .hole.h3 { bottom: 64px; }
+
+  .nb-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.78rem;
+    color: #6b6258;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid #e2d8c5;
+  }
+  .claimant-title {
+    font-family: 'Caveat', cursive;
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.1;
+    color: #1f1a17;
+    margin: 2px 0 4px;
+  }
+  .claimant-meta {
+    font-family: 'Caveat', cursive;
+    font-size: 1.32rem;
+    color: #3f3832;
+    margin-bottom: 10px;
+  }
+  .locale-tags {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .nb-chip {
+    background: #f3ead7;
+    border: 1px solid #d9cbb1;
+    color: #3a3128;
+    border-radius: 99px;
+    padding: 3px 11px;
+    font-size: 0.76rem;
+    font-weight: 600;
+  }
+
+  .notes-list { margin: 8px 0 18px; }
+  .red-note {
+    position: relative;
+    font-family: 'Caveat', cursive;
+    font-size: 1.38rem;
+    color: #a62b2b;
+    line-height: 1.35;
+    margin: 4px 0;
+  }
+  .red-note .bang {
+    position: absolute;
+    left: -32px;
+    font-weight: 700;
+    font-size: 1.5rem;
+    color: #b42318;
+  }
+  .red-note .blank {
+    display: inline-block;
+    min-width: 120px;
+    border-bottom: 1.5px solid #c25555;
+    margin-left: 6px;
+  }
+
+  .polaroid-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 18px 14px;
+    margin: 14px 0 22px;
+  }
+  .polaroid {
+    position: relative;
+    background: #fff;
+    padding: 9px 9px 12px;
+    box-shadow: 0 6px 16px rgba(45, 36, 26, 0.18);
+    border: 1px solid #ebe4d6;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+  }
+  .polaroid:nth-child(3n+1) { transform: rotate(-1.3deg); }
+  .polaroid:nth-child(3n+2) { transform: rotate(0.9deg); }
+  .polaroid:nth-child(3n)   { transform: rotate(-0.6deg); }
+  .polaroid:hover { transform: rotate(0deg) scale(1.02); z-index: 2; }
+  .polaroid.polaroid-removed { opacity: 0.35; filter: grayscale(0.75); }
+  .polaroid::before {
+    content: "";
+    position: absolute;
+    top: -10px;
+    left: 50%;
+    transform: translateX(-50%) rotate(-1.5deg);
+    width: 54px;
+    height: 18px;
+    background: rgba(235, 224, 188, 0.78);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  }
+  .polaroid img {
+    width: 100%;
+    height: 112px;
+    object-fit: cover;
+    display: block;
+    background: #222;
+    border-radius: 2px;
+  }
+  .polaroid .cap {
+    font-family: 'Caveat', cursive;
+    font-size: 1.06rem;
+    line-height: 1.2;
+    color: #241f1c;
+    margin-top: 7px;
+  }
+  .polaroid .subcap {
+    font-family: 'Caveat', cursive;
+    font-size: 0.92rem;
+    color: #9f2d2d;
+    margin-top: 2px;
+  }
+  .polaroid .stamp {
+    font-size: 0.68rem;
+    color: #78716c;
+    margin-top: 4px;
+  }
+
+  .nb-section-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 18px 0 6px;
+    border-bottom: 1.5px solid #d6cab4;
+    padding-bottom: 4px;
+  }
+  .nb-section-title h3 {
+    margin: 0;
+    font-family: 'Caveat', cursive;
+    font-size: 1.55rem;
+    color: #1f1a17;
+  }
+  .nb-section-title span {
+    font-size: 0.76rem;
+    color: #6b6258;
+    font-weight: 600;
+  }
+  .nb-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: rgba(255, 255, 255, 0.82);
+    border-radius: 8px;
+    overflow: hidden;
+    font-size: 0.82rem;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 6px rgba(45, 36, 26, 0.06);
+  }
+  .nb-table th, .nb-table td {
+    padding: 7px 10px;
+    border-bottom: 1px solid #e6dcc8;
+    text-align: left;
+    vertical-align: middle;
+  }
+  .nb-table th {
+    background: #efe6d5;
+    color: #3b3127;
+    font-weight: 700;
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .cat-pill {
+    display: inline-block;
+    background: #e0ecff;
+    color: #1e40af;
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: capitalize;
+  }
+  .empty-row { color: #8c8175; font-style: italic; text-align: center; }
+
+  .act-btns { display: flex; gap: 5px; margin-bottom: 3px; }
+  .act-btn {
+    flex: 0 0 auto;
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    border: 0;
+  }
+  .act-add { background: #16a34a; color: #fff; }
+  .act-rem { background: #dc2626; color: #fff; }
+  .row-pending { background: #fef9c3 !important; }
+  .row-added   { background: #f0fdf4 !important; }
+  .row-removed { opacity: 0.45; text-decoration: line-through; background: #fee2e2 !important; }
+
+  #reportSection {
+    display: none;
+    margin-top: 22px;
+    background: #1c1b19;
+    border: 1px solid #2e2b27;
+    border-radius: 14px;
+    padding: 16px;
+  }
+  .report-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+  .report-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .report-actions a, .report-actions button {
+    flex: 0 0 auto;
+    padding: 8px 14px;
+    border-radius: 7px;
+    text-decoration: none;
+    font-size: 0.82rem;
+    font-weight: 600;
+    border: 0;
+  }
+  .btn-open { background: #2563eb; color: #fff; }
+  .btn-pdf  { background: #16a34a; color: #fff; }
+  .btn-json { background: #27272a; color: #e4e4e7; border: 1px solid #3f3f46 !important; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .kpi { background: #262421; border: 1px solid #38342f; border-radius: 9px; padding: 10px 12px; }
+  .kpi small { color: #a1a1aa; display: block; font-size: 0.74rem; }
+  .kpi b { font-size: 1.08rem; color: #fff; }
+  #reportFrame { width: 100%; height: 84vh; border: 0; border-radius: 10px; background: #fff; }
+
+  /* Mobile compact split view: sticky camera on top + Field Notes below */
+  @media (max-width: 768px) {
+    .shell { padding: 8px; }
+    .workspace { gap: 10px; }
+    .console {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      padding: 8px 10px;
+      border-radius: 10px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
+    }
+    .topbar { margin-bottom: 6px; }
+    .topbar h2 { font-size: 0.92rem; }
+    .dev-row { margin-bottom: 6px; }
+    .dev-row select { font-size: 0.72rem; padding: 4px 6px; }
+    video { max-height: 22vh; }
+    #flipCamBtn { padding: 5px 10px; font-size: 0.72rem; top: 7px; right: 7px; }
+    .meta { margin-top: 5px; font-size: 0.72rem; gap: 10px; }
+    .controls { margin: 7px 0 4px; gap: 8px; }
+    .controls button { padding: 8px; font-size: 0.82rem; }
+    .transcript-panel {
+      margin-top: 6px;
+      padding: 6px 8px;
+      max-height: 50px;
+      font-size: 0.74rem;
+      line-height: 1.3;
+    }
+    .notebook {
+      padding: 14px 12px 20px 30px;
+      min-height: auto;
+    }
+    .notebook::before { left: 22px; }
+    .hole { left: 5px; width: 10px; height: 10px; }
+    .claimant-title { font-size: 1.55rem; }
+    .claimant-meta { font-size: 1.1rem; margin-bottom: 6px; }
+    .red-note { font-size: 1.12rem; }
+    .red-note .bang { left: -18px; font-size: 1.2rem; }
+    .polaroid-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 10px 0 14px; }
+    .polaroid { padding: 6px 6px 8px; }
+    .polaroid img { height: 78px; }
+    .polaroid .cap { font-size: 0.95rem; }
+    .nb-table { font-size: 0.73rem; }
+    .nb-table th, .nb-table td { padding: 5px 6px; }
+    .act-btn { padding: 3px 6px; font-size: 0.68rem; }
+    #reportFrame { height: 78vh; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="workspace">
+
+    <!-- LEFT: Live Camera & Voice Console -->
+    <div class="console">
+      <div class="topbar">
+        <h2>Library Claim Agent <span id="status" class="pill">Idle</span></h2>
+        <button id="latestBtn" class="btn-ghost" type="button">Load Latest Report</button>
+      </div>
+
+      <!-- Device selectors for DroidCam / Iriun / Laptop Webcam / Earbuds -->
+      <div class="dev-row">
+        <select id="camSelect" title="Select Camera"><option value="">Auto Camera</option></select>
+        <select id="micSelect" title="Select Microphone"><option value="">Default Mic</option></select>
+        <button id="refreshDevBtn" type="button" title="Refresh cameras & mics">↻</button>
+      </div>
+
+      <div class="cam-wrap">
+        <video id="cam" autoplay playsinline muted></video>
+        <button id="flipCamBtn" type="button" title="Switch Front / Back Camera">🔄 Back Cam</button>
+      </div>
+
+      <div class="meta">
+        <span>Frames: <b id="sentCount">0</b></span>
+        <span>Keyframes: <b id="kfCount">0</b></span>
+        <span>Mic: <span class="meter"><i id="micBar"></i></span></span>
+      </div>
+
+      <div class="controls">
+        <button id="startBtn" type="button">Start Sweep</button>
+        <button id="endBtn" type="button" disabled>Finish &amp; Build Packet</button>
+      </div>
+
+      <div id="progressBox">
+        <div><span class="spinner"></span><b id="progressText">Building claim packet...</b> (<span id="elapsedSec">0</span>s)</div>
+        <div style="color:#bfdbfe;margin-top:4px;">Verifying local retail prices &amp; generating your report + eval table...</div>
+      </div>
+
+      <div class="transcript-panel">
+        <b style="color:#d4d4d8;">Live Conversation</b>
+        <div id="log" style="margin-top:6px;"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Lined Field Notes Notebook -->
+    <div class="notebook">
+      <div class="hole h1"></div>
+      <div class="hole h2"></div>
+      <div class="hole h3"></div>
+
+      <div class="nb-top">
+        <span>Claim intake notes • <span id="todayDate"></span></span>
+        <span>Gemini 3.8 Live, field notes</span>
+      </div>
+
+      <div class="claimant-title" id="nbName">Policyholder Name • Pending</div>
+      <div class="claimant-meta" id="nbRoom">Room: Home Library &amp; Study</div>
+
+      <div class="locale-tags">
+        <span class="nb-chip">Country: <b id="nbCountry">IN</b></span>
+        <span class="nb-chip">Currency: <b id="nbCurrency">INR</b></span>
+        <span class="nb-chip">Policy: <b id="nbPolicy">Unconfirmed</b></span>
+        <span class="nb-chip">Sweep ID: <b id="nbSweepId">—</b></span>
+      </div>
+
+      <div class="notes-list" id="notesList">
+        <div class="red-note"><span class="bang">!</span>Confirm policyholder name, country &amp; currency? <span class="blank"></span></div>
+        <div class="red-note">Any signed/first editions or original framed artwork? <span class="blank"></span></div>
+      </div>
+
+      <div class="polaroid-grid" id="polaroidGrid"></div>
+
+      <div class="nb-section-title">
+        <h3>Books Spotted Live</h3>
+        <span id="bookCountBadge">0 books</span>
+      </div>
+      <table class="nb-table">
+        <thead>
+          <tr><th>#</th><th>Book Title / Author</th><th>Shelf / Zone</th><th>Time</th></tr>
+        </thead>
+        <tbody id="booksTbody">
+          <tr><td colspan="4" class="empty-row">Hold steady 2-3s per shelf — spotted book spines will appear here...</td></tr>
+        </tbody>
+      </table>
+
+      <div class="nb-section-title">
+        <h3>Lamps, Furniture, Electronics &amp; Decor</h3>
+        <span id="itemCountBadge">0 items</span>
+      </div>
+      <table class="nb-table">
+        <thead>
+          <tr><th>Category</th><th>Item &amp; Details</th><th>Zone</th><th>Keep / Remove</th></tr>
+        </thead>
+        <tbody id="itemsTbody">
+          <tr><td colspan="4" class="empty-row">Spotted lamps, tables, chairs, shelves &amp; electronics appear here for Add / Remove...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- LIVE FINAL CLAIM REPORT + EVAL SCORECARD TABLE -->
+  <div id="reportSection">
+    <div class="report-header">
+      <div>
+        <b style="font-size:1.1rem;">Final Claim Packet &amp; Evaluation Scorecard</b>
+        <span id="reportMeta" style="color:#a1a1aa;font-size:0.82rem;margin-left:8px;"></span>
+      </div>
+      <div class="report-actions">
+        <button class="btn-pdf" id="printPdfBtn" type="button">Print / Save PDF</button>
+        <a id="openFullLink" class="btn-open" href="#" target="_blank">Open Fullscreen</a>
+        <a id="downloadJsonLink" class="btn-json" href="#" download>Download JSON</a>
+      </div>
+    </div>
+    <div id="kpiGrid" class="kpi-grid"></div>
+    <iframe id="reportFrame" title="Claim Report"></iframe>
+  </div>
+</div>
+
+<script>
+let ws, stream, audioCtx, videoTimer, processor, micSource;
+let pollTimer = null, elapsedTimer = null;
+let currentSweepId = null;
+let reportRendered = false;
+let currentFacingMode = "environment"; // "environment" = back cam, "user" = selfie cam
+let switchingCamera = false;
+let nextPlayTime = 0;
+let activeAudioSources = [];
+let bargeInMutedUntil = 0;
+let speechStreak = 0;
+let lastSpeaker = null;
+let lastLineEl = null;
+let framesSent = 0;
+let liveBookCount = 0;
+let liveItemCount = 0;
+
+const video = document.getElementById("cam");
+const flipCamBtn = document.getElementById("flipCamBtn");
+const camSelect = document.getElementById("camSelect");
+const micSelect = document.getElementById("micSelect");
+const refreshDevBtn = document.getElementById("refreshDevBtn");
+const log = document.getElementById("log");
+const statusEl = document.getElementById("status");
+const micBar = document.getElementById("micBar");
+const progressBox = document.getElementById("progressBox");
+const progressText = document.getElementById("progressText");
+const elapsedSecEl = document.getElementById("elapsedSec");
+const reportSection = document.getElementById("reportSection");
+const reportFrame = document.getElementById("reportFrame");
+const polaroidGrid = document.getElementById("polaroidGrid");
+const booksTbody = document.getElementById("booksTbody");
+const itemsTbody = document.getElementById("itemsTbody");
+const notesList = document.getElementById("notesList");
+
+document.getElementById("todayDate").textContent =
+  new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+
+function updateCamButtonUI() {
+  const isSelfie = currentFacingMode === "user" && !camSelect.value;
+  flipCamBtn.textContent = isSelfie ? "🔄 Selfie Cam" : "🔄 Back Cam";
+  video.classList.toggle("mirror", isSelfie);
+}
+updateCamButtonUI();
+
+async function refreshDevices(activeStream = null) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const activeVidId = activeStream?.getVideoTracks?.()[0]?.getSettings?.().deviceId || "";
+    const activeAudId = activeStream?.getAudioTracks?.()[0]?.getSettings?.().deviceId || "";
+    const prevCam = activeVidId || camSelect.value;
+    const prevMic = activeAudId || micSelect.value;
+
+    camSelect.innerHTML = `<option value="">Auto Camera</option>`;
+    micSelect.innerHTML = `<option value="">Default Mic</option>`;
+
+    let preferredPhoneCamId = "";
+    for (const d of devices) {
+      if (d.kind === "videoinput") {
+        const opt = document.createElement("option");
+        opt.value = d.deviceId;
+        opt.textContent = d.label || `Camera ${camSelect.options.length}`;
+        camSelect.appendChild(opt);
+        // Auto-prefer DroidCam Video / Source 2 or Iriun Webcam on desktop
+        if (/droidcam|iriun|obs virtual/i.test(d.label) && !/source 3/i.test(d.label) && !preferredPhoneCamId) {
+          preferredPhoneCamId = d.deviceId;
+        }
+      } else if (d.kind === "audioinput") {
+        const opt = document.createElement("option");
+        opt.value = d.deviceId;
+        opt.textContent = d.label || `Mic ${micSelect.options.length}`;
+        micSelect.appendChild(opt);
+      }
+    }
+
+    const camOptions = [...camSelect.options].map(o => o.value);
+    const micOptions = [...micSelect.options].map(o => o.value);
+
+    if (prevCam && camOptions.includes(prevCam)) {
+      camSelect.value = prevCam;
+    } else if (preferredPhoneCamId && camOptions.includes(preferredPhoneCamId)) {
+      camSelect.value = preferredPhoneCamId;
+    }
+
+    if (prevMic && micOptions.includes(prevMic)) {
+      micSelect.value = prevMic;
+    }
+  } catch (err) {
+    console.warn("enumerateDevices failed:", err);
+  }
+}
+
+refreshDevices();
+navigator.mediaDevices?.addEventListener?.("devicechange", () => refreshDevices(stream));
+
+// Clicking refresh requests brief permission if labels are hidden so DroidCam appears immediately
+refreshDevBtn.onclick = async () => {
+  try {
+    if (!stream || stream.getTracks().every(t => t.readyState === "ended")) {
+      const tmp = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      await refreshDevices();
+      tmp.getTracks().forEach(t => t.stop());
+    } else {
+      await refreshDevices(stream);
+    }
+  } catch (err) {
+    alert("Grant camera/mic permission to list DroidCam & microphones: " + err.message);
+  }
+};
+
+async function swapVideoTrack(videoConstraint) {
+  if (!stream || stream.getVideoTracks().every(t => t.readyState === "ended")) return false;
+  switchingCamera = true;
+  flipCamBtn.disabled = true;
+  camSelect.disabled = true;
+  try {
+    for (const vt of stream.getVideoTracks()) {
+      vt.stop();
+      stream.removeTrack(vt);
+    }
+    const newVidStream = await navigator.mediaDevices.getUserMedia({ video: videoConstraint, audio: false });
+    const newTrack = newVidStream.getVideoTracks()[0];
+    stream.addTrack(newTrack);
+    video.srcObject = null;
+    video.srcObject = stream;
+    await video.play();
+    const actualFacing = newTrack.getSettings && newTrack.getSettings().facingMode;
+    if (actualFacing === "user" || actualFacing === "environment") {
+      currentFacingMode = actualFacing;
+    }
+    updateCamButtonUI();
+    return true;
+  } finally {
+    flipCamBtn.disabled = false;
+    camSelect.disabled = false;
+    switchingCamera = false;
+  }
+}
+
+// Hot-swap camera live when picking DroidCam / webcam from dropdown
+camSelect.onchange = async () => {
+  updateCamButtonUI();
+  if (!stream || stream.getVideoTracks().every(t => t.readyState === "ended")) return;
+  try {
+    const constraint = camSelect.value
+      ? { deviceId: { exact: camSelect.value }, width: { ideal: 1280 }, height: { ideal: 720 } }
+      : { facingMode: currentFacingMode, width: { ideal: 1280 }, height: { ideal: 720 } };
+    await swapVideoTrack(constraint);
+  } catch (err) {
+    console.error("Dropdown camera switch failed:", err);
+    alert("Could not switch to that camera: " + err.message);
+  }
+};
+
+async function getFacingVideoConstraint(targetFacing) {
+  try {
+    const test = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { exact: targetFacing }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false
+    });
+    test.getTracks().forEach(t => t.stop());
+    return { facingMode: { exact: targetFacing }, width: { ideal: 1280 }, height: { ideal: 720 } };
+  } catch (_) {
+    return { facingMode: targetFacing, width: { ideal: 1280 }, height: { ideal: 720 } };
+  }
+}
+
+// Mobile Back / Selfie button
+flipCamBtn.onclick = async () => {
+  if (switchingCamera) return;
+  const prevMode = currentFacingMode;
+  const nextMode = currentFacingMode === "environment" ? "user" : "environment";
+  camSelect.value = "";
+
+  if (!stream || stream.getVideoTracks().every(t => t.readyState === "ended")) {
+    currentFacingMode = nextMode;
+    updateCamButtonUI();
+    return;
+  }
+
+  flipCamBtn.textContent = "Switching...";
+  try {
+    const constraint = await getFacingVideoConstraint(nextMode);
+    currentFacingMode = nextMode;
+    await swapVideoTrack(constraint);
+  } catch (err) {
+    console.error("Camera flip failed:", err);
+    currentFacingMode = prevMode;
+    try {
+      await swapVideoTrack({ facingMode: prevMode, width: { ideal: 1280 }, height: { ideal: 720 } });
+    } catch (_) {}
+    updateCamButtonUI();
+    alert("Could not flip camera on this device.");
+  }
+};
+
+function esc(str) {
+  return String(str || "").replace(/[&<>"']/g, c => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+  ));
+}
+
+function fmtSec(sec) {
+  const s = Math.max(0, Math.round(sec || 0));
+  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+}
+
+function bytesToBase64(bytes) {
+  let bin = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+
+function downsampleTo16k(float32Buf, inputRate) {
+  if (inputRate === 16000) {
+    const out = new Int16Array(float32Buf.length);
+    for (let i = 0; i < float32Buf.length; i++) {
+      out[i] = Math.max(-1, Math.min(1, float32Buf[i])) * 32767;
+    }
+    return out;
+  }
+  const ratio = inputRate / 16000;
+  const newLen = Math.floor(float32Buf.length / ratio);
+  const out = new Int16Array(newLen);
+  for (let i = 0; i < newLen; i++) {
+    const idx = Math.floor(i * ratio);
+    out[i] = Math.max(-1, Math.min(1, float32Buf[idx])) * 32767;
+  }
+  return out;
+}
+
+function stopAgentAudio() {
+  for (const src of activeAudioSources) {
+    try { src.onended = null; src.stop(); } catch (_) {}
+  }
+  activeAudioSources = [];
+  nextPlayTime = audioCtx ? audioCtx.currentTime : 0;
+}
+
+function playPcm24k(base64Pcm) {
+  if (!audioCtx) return;
+  if (Date.now() < bargeInMutedUntil) return;
+  const bytes = Uint8Array.from(atob(base64Pcm), c => c.charCodeAt(0));
+  const int16 = new Int16Array(bytes.buffer);
+  const float32 = new Float32Array(int16.length);
+  for (let i = 0; i < int16.length; i++) float32[i] = int16[i] / 32768;
+  const buf = audioCtx.createBuffer(1, float32.length, 24000);
+  buf.copyToChannel(float32, 0);
+  const src = audioCtx.createBufferSource();
+  src.buffer = buf;
+  src.connect(audioCtx.destination);
+  activeAudioSources.push(src);
+  src.onended = () => {
+    const idx = activeAudioSources.indexOf(src);
+    if (idx !== -1) activeAudioSources.splice(idx, 1);
+  };
+  nextPlayTime = Math.max(audioCtx.currentTime, nextPlayTime);
+  src.start(nextPlayTime);
+  nextPlayTime += buf.duration;
+}
+
+function appendTranscript(speaker, text) {
+  if (speaker === lastSpeaker && lastLineEl) {
+    lastLineEl.querySelector("span").textContent += text;
+  } else {
+    const div = document.createElement("div");
+    div.style.marginBottom = "6px";
+    div.innerHTML = `<b style="color:${speaker === "agent" ? "#93c5fd" : "#86efac"}">${esc(speaker)}:</b> <span></span>`;
+    div.querySelector("span").textContent = text;
+    log.appendChild(div);
+    lastSpeaker = speaker;
+    lastLineEl = div;
+  }
+  log.parentElement.scrollTop = log.parentElement.scrollHeight;
+}
+
+function sendItemDecision(id, label, category, decision) {
+  updateRowDecisionUI(id, label, decision === "remove" ? "removed" : "added");
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify({ type: "item_decision", id, label, category, decision }));
+  }
+}
+
+function updateRowDecisionUI(id, label, approvalStatus) {
+  let row = id ? document.querySelector(`tr[data-item-id="${id}"]`) : null;
+  if (!row && label) {
+    const targetLow = label.toLowerCase();
+    for (const tr of itemsTbody.querySelectorAll("tr[data-item-label]")) {
+      if (tr.dataset.itemLabel.toLowerCase().includes(targetLow) || targetLow.includes(tr.dataset.itemLabel.toLowerCase())) {
+        row = tr;
+        break;
+      }
+    }
+  }
+  if (row) {
+    row.classList.remove("row-pending", "row-added", "row-removed");
+    row.classList.add(approvalStatus === "removed" ? "row-removed" : "row-added");
+    const stEl = row.querySelector(".dec-status");
+    if (stEl) stEl.textContent = approvalStatus === "removed" ? "Removed" : "Added ✓";
+  }
+
+  const cardId = (row && row.dataset.itemId) || id;
+  if (cardId) {
+    const card = polaroidGrid.querySelector(`.polaroid[data-item-id="${cardId}"]`);
+    if (card) {
+      card.classList.toggle("polaroid-removed", approvalStatus === "removed");
+    }
+  }
+}
+
+function addPolaroidAndTableRow(entry) {
+  const isBook = entry.kind === "book";
+  const timeStr = fmtSec(entry.t);
+
+  if (isBook) {
+    if (liveBookCount === 0) booksTbody.innerHTML = "";
+    liveBookCount += 1;
+    document.getElementById("bookCountBadge").textContent = `${liveBookCount} book${liveBookCount === 1 ? "" : "s"}`;
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${liveBookCount}</td>
+      <td><b>${esc(entry.label)}</b>${entry.details ? `<br/><small style="color:#6b6258">${esc(entry.details)}</small>` : ""}</td>
+      <td>${esc(entry.shelf_or_zone || "Bookshelf")}</td>
+      <td>${timeStr}</td>`;
+    booksTbody.prepend(tr);
+  } else {
+    if (liveItemCount === 0) itemsTbody.innerHTML = "";
+    liveItemCount += 1;
+    document.getElementById("itemCountBadge").textContent = `${liveItemCount} item${liveItemCount === 1 ? "" : "s"}`;
+    const tr = document.createElement("tr");
+    const st = entry.approval_status || "pending";
+    tr.dataset.itemId = entry.id || "";
+    tr.dataset.itemLabel = entry.label || "";
+    tr.className = st === "removed" ? "row-removed" : (st === "added" ? "row-added" : "row-pending");
+    tr.innerHTML = `
+      <td><span class="cat-pill">${esc(entry.category || "Item")}</span></td>
+      <td><b>${esc(entry.label)}</b>${entry.details ? `<br/><small style="color:#6b6258">${esc(entry.details)}</small>` : ""}</td>
+      <td>${esc(entry.shelf_or_zone || "Room")}</td>
+      <td>
+        <div class="act-btns">
+          <button class="act-btn act-add" type="button">Add ✓</button>
+          <button class="act-btn act-rem" type="button">Remove ✕</button>
+        </div>
+        <small class="dec-status" style="color:#6b6258;font-weight:600;">${st === "pending" ? "Ask to add?" : (st === "removed" ? "Removed" : "Added ✓")}</small>
+      </td>`;
+    tr.querySelector(".act-add").onclick = () => sendItemDecision(entry.id, entry.label, entry.category, "add");
+    tr.querySelector(".act-rem").onclick = () => sendItemDecision(entry.id, entry.label, entry.category, "remove");
+    itemsTbody.prepend(tr);
+  }
+
+  if (entry.thumb_b64) {
+    const card = document.createElement("div");
+    card.className = "polaroid";
+    if (entry.id) card.dataset.itemId = entry.id;
+    card.innerHTML = `
+      <img src="data:image/jpeg;base64,${entry.thumb_b64}" alt="Snapshot" />
+      <div class="cap">${esc(entry.label)}</div>
+      <div class="subcap">${esc(entry.details || (isBook ? "Book spine spotted on shelf" : `${entry.category || "Room item"} — Add or Remove?`))}</div>
+      <div class="stamp">Seen on camera ${timeStr} • ${esc(entry.category || entry.kind)}</div>`;
+    polaroidGrid.prepend(card);
+    while (polaroidGrid.children.length > 6) {
+      polaroidGrid.removeChild(polaroidGrid.lastChild);
+    }
+  }
+}
+
+function addRedNote(note) {
+  const div = document.createElement("div");
+  div.className = "red-note";
+  const bang = note.note_type === "alert" ? `<span class="bang">!</span>` : "";
+  const blank = note.note_type === "question" ? `<span class="blank"></span>` : "";
+  div.innerHTML = `${bang}${esc(note.text)}${blank}`;
+  notesList.prepend(div);
+}
+
+function stopProcessingTimers() {
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  if (elapsedTimer) { clearInterval(elapsedTimer); elapsedTimer = null; }
+  progressBox.style.display = "none";
+}
+
+function renderLiveReport(data) {
+  if (reportRendered && data.sweep_id === currentSweepId) return;
+  reportRendered = true;
+  stopProcessingTimers();
+
+  statusEl.textContent = "Report Ready";
+  document.getElementById("startBtn").disabled = false;
+
+  const s = data.summary || {};
+  const t = data.telemetry || {};
+  const curr = s.currency || "";
+  document.getElementById("reportMeta").textContent =
+    `${data.sweep_id || ""}${t.total_pipeline_s ? ` • Built in ${t.total_pipeline_s}s` : ""}`;
+
+  document.getElementById("openFullLink").href = data.report_url;
+  document.getElementById("downloadJsonLink").href = data.packet_url || `/api/packet/${data.sweep_id}`;
+
+  document.getElementById("kpiGrid").innerHTML = `
+    <div class="kpi"><small>Books Counted</small><b>${s.book_count ?? "—"} (${s.books_identified ?? 0} ID'd)</b></div>
+    <div class="kpi"><small>Books Replacement</small><b>${s.books_replacement_cost != null ? Number(s.books_replacement_cost).toFixed(2) + " " + curr : "—"}</b></div>
+    <div class="kpi"><small>Non-Book Range</small><b>${s.items_low != null ? Math.round(s.items_low) + "–" + Math.round(s.items_high) + " " + curr : "—"}</b></div>
+    <div class="kpi"><small>Floor / Wall Area</small><b>${s.floor_area_m2 ?? "—"} / ${s.wall_area_m2 ?? "—"} m²</b></div>
+  `;
+
+  reportFrame.src = `${data.report_url}?t=${Date.now()}`;
+  reportSection.style.display = "block";
+  reportSection.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+document.getElementById("printPdfBtn").onclick = () => {
+  try {
+    reportFrame.contentWindow.focus();
+    reportFrame.contentWindow.print();
+  } catch (_) {
+    window.open(document.getElementById("openFullLink").href, "_blank");
+  }
+};
+
+function startPollingStatus(sweepId) {
+  progressBox.style.display = "block";
+  const t0 = Date.now();
+  elapsedSecEl.textContent = "0";
+  if (elapsedTimer) clearInterval(elapsedTimer);
+  elapsedTimer = setInterval(() => {
+    elapsedSecEl.textContent = String(Math.floor((Date.now() - t0) / 1000));
+  }, 1000);
+
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(async () => {
+    if (!sweepId || reportRendered) return;
+    try {
+      const res = await fetch(`/api/status/${sweepId}`);
+      if (!res.ok) return;
+      const job = await res.json();
+      if (job.stage) progressText.textContent = job.stage;
+      if (job.status === "ready") {
+        renderLiveReport(job);
+      } else if (job.status === "error") {
+        stopProcessingTimers();
+        statusEl.textContent = "Pipeline Error";
+        document.getElementById("startBtn").disabled = false;
+        alert("Pipeline error: " + (job.error || "Unknown error"));
+      }
+    } catch (_) {}
+  }, 2500);
+}
+
+document.getElementById("latestBtn").onclick = async () => {
+  try {
+    const res = await fetch("/api/latest");
+    if (!res.ok) { alert("No completed claim reports found yet."); return; }
+    const data = await res.json();
+    reportRendered = false;
+    currentSweepId = data.sweep_id;
+    renderLiveReport(data);
+  } catch (err) {
+    alert("Could not load latest report: " + err.message);
+  }
+};
+
+document.getElementById("startBtn").onclick = async () => {
+  try {
+    stopProcessingTimers();
+    stopAgentAudio();
+    bargeInMutedUntil = 0;
+    speechStreak = 0;
+    reportSection.style.display = "none";
+    reportRendered = false;
+    currentSweepId = null;
+    liveBookCount = 0;
+    liveItemCount = 0;
+    log.innerHTML = "";
+    polaroidGrid.innerHTML = "";
+    booksTbody.innerHTML = `<tr><td colspan="4" class="empty-row">Hold steady 2-3s per shelf — spotted book spines will appear here...</td></tr>`;
+    itemsTbody.innerHTML = `<tr><td colspan="4" class="empty-row">Spotted lamps, tables, chairs, shelves &amp; electronics appear here for Add / Remove...</td></tr>`;
+    notesList.innerHTML = `
+      <div class="red-note"><span class="bang">!</span>Confirm policyholder name, country &amp; currency? <span class="blank"></span></div>
+      <div class="red-note">Any signed/first editions or original framed artwork? <span class="blank"></span></div>`;
+    document.getElementById("nbName").textContent = "Policyholder Name • Pending";
+    document.getElementById("nbRoom").textContent = "Room: Home Library & Study";
+    document.getElementById("nbCountry").textContent = "IN";
+    document.getElementById("nbCurrency").textContent = "INR";
+    document.getElementById("nbPolicy").textContent = "Unconfirmed";
+    document.getElementById("nbSweepId").textContent = "—";
+    document.getElementById("bookCountBadge").textContent = "0 books";
+    document.getElementById("itemCountBadge").textContent = "0 items";
+    document.getElementById("sentCount").textContent = "0";
+    document.getElementById("kfCount").textContent = "0";
+
+    statusEl.textContent = "Starting camera & mic...";
+    document.getElementById("startBtn").disabled = true;
+
+    const videoConstraint = camSelect.value
+      ? { deviceId: { exact: camSelect.value }, width: { ideal: 1280 }, height: { ideal: 720 } }
+      : { facingMode: currentFacingMode, width: { ideal: 1280 }, height: { ideal: 720 } };
+    const audioConstraint = micSelect.value
+      ? { deviceId: { exact: micSelect.value }, channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      : { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraint, audio: audioConstraint });
+    } catch (_) {
+      // Fallback if a previously selected deviceId was disconnected
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: currentFacingMode, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      });
+    }
+
+    video.srcObject = stream;
+    await video.play();
+    await refreshDevices(stream);
+    updateCamButtonUI();
+
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    await audioCtx.resume();
+    nextPlayTime = 0;
+    framesSent = 0;
+    lastSpeaker = null;
+    lastLineEl = null;
+
+    const proto = location.protocol === "https:" ? "wss" : "ws";
+    ws = new WebSocket(`${proto}://${location.host}/ws/sweep`);
+
+    ws.onopen = () => {
+      statusEl.textContent = "Live Sweep";
+      document.getElementById("endBtn").disabled = false;
+
+      micSource = audioCtx.createMediaStreamSource(stream);
+      processor = audioCtx.createScriptProcessor(4096, 1, 1);
+      const silentGain = audioCtx.createGain();
+      silentGain.gain.value = 0;
+
+      processor.onaudioprocess = e => {
+        if (!ws || ws.readyState !== WebSocket.OPEN) return;
+        const input = e.inputBuffer.getChannelData(0);
+
+        let peak = 0;
+        let sumSq = 0;
+        for (let i = 0; i < input.length; i += 8) {
+          const v = input[i];
+          const av = Math.abs(v);
+          if (av > peak) peak = av;
+          sumSq += v * v;
+        }
+        const rms = Math.sqrt(sumSq / (input.length / 8));
+        micBar.style.width = `${Math.min(100, Math.round(peak * 250))}%`;
+
+        if (activeAudioSources.length > 0 && rms > 0.055) {
+          speechStreak += 1;
+          if (speechStreak >= 2) {
+            stopAgentAudio();
+            bargeInMutedUntil = Date.now() + 900;
+            speechStreak = 0;
+          }
+        } else {
+          speechStreak = 0;
+        }
+
+        const pcm16 = downsampleTo16k(input, audioCtx.sampleRate);
+        ws.send(JSON.stringify({ type: "audio_in", pcm_b64: bytesToBase64(new Uint8Array(pcm16.buffer)) }));
+      };
+
+      micSource.connect(processor);
+      processor.connect(silentGain);
+      silentGain.connect(audioCtx.destination);
+
+      const canvas = document.createElement("canvas");
+      videoTimer = setInterval(() => {
+        if (!ws || ws.readyState !== WebSocket.OPEN || !video.videoWidth || switchingCamera) return;
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext("2d").drawImage(video, 0, 0);
+        const b64 = canvas.toDataURL("image/jpeg", 0.85).split(",")[1];
+        ws.send(JSON.stringify({ type: "video_frame", jpeg_b64: b64 }));
+        framesSent += 1;
+        document.getElementById("sentCount").textContent = framesSent;
+      }, 1000);
+    };
+
+    ws.onerror = () => {
+      if (!pollTimer) statusEl.textContent = "WS Error";
+    };
+
+    ws.onmessage = ev => {
+      const msg = JSON.parse(ev.data);
+      if (msg.type === "session_ready") {
+        currentSweepId = msg.sweep_id;
+        document.getElementById("nbSweepId").textContent = msg.sweep_id;
+      }
+      if (msg.type === "audio_out") playPcm24k(msg.pcm_b64);
+      if (msg.type === "interrupted") {
+        stopAgentAudio();
+        bargeInMutedUntil = 0;
+      }
+      if (msg.type === "turn_complete") {
+        bargeInMutedUntil = 0;
+      }
+      if (msg.type === "transcript") appendTranscript(msg.speaker, msg.text);
+      if (msg.type === "keyframe_saved") document.getElementById("kfCount").textContent = msg.count;
+
+      if (msg.type === "profile_updated") {
+        const displayName = msg.name || "Policyholder";
+        const pol = msg.policy_number ? ` • ${msg.policy_number}` : "";
+        document.getElementById("nbName").textContent = `${displayName}${pol}`;
+        document.getElementById("nbCountry").textContent = msg.country || "IN";
+        document.getElementById("nbCurrency").textContent = msg.currency || "INR";
+        if (msg.policy_number) document.getElementById("nbPolicy").textContent = msg.policy_number;
+        if (msg.room_name) document.getElementById("nbRoom").textContent = `Room: ${msg.room_name}`;
+        notesList.innerHTML = `<div class="red-note">Verified locale: ${esc(msg.country)} (${esc(msg.currency)}) — local retail pricing active.</div>`;
+      }
+
+      if (msg.type === "live_item") addPolaroidAndTableRow(msg.entry);
+      if (msg.type === "item_decision_updated") updateRowDecisionUI(msg.id, msg.label, msg.approval_status);
+      if (msg.type === "intake_note") addRedNote(msg.note);
+
+      if (msg.type === "override_logged") {
+        addRedNote({
+          text: `Override [${msg.override.override_type}]: ${msg.override.target} ${msg.override.details || ""}`,
+          note_type: "alert",
+        });
+      }
+
+      if (msg.type === "processing_started") {
+        statusEl.textContent = "Building Packet...";
+        currentSweepId = msg.sweep_id || currentSweepId;
+        startPollingStatus(currentSweepId);
+      }
+      if (msg.type === "ping" && msg.stage) progressText.textContent = msg.stage;
+      if (msg.type === "packet_ready") renderLiveReport(msg);
+      if (msg.type === "packet_error") {
+        stopProcessingTimers();
+        statusEl.textContent = "Pipeline Error";
+        document.getElementById("startBtn").disabled = false;
+        alert("Pipeline error: " + msg.error);
+      }
+    };
+  } catch (err) {
+    console.error(err);
+    statusEl.textContent = "Permission/Error";
+    document.getElementById("startBtn").disabled = false;
+    alert("Could not start camera/mic: " + err.message);
+  }
+};
+
+document.getElementById("endBtn").onclick = () => {
+  stopAgentAudio();
+  clearInterval(videoTimer);
+  if (processor) processor.disconnect();
+  if (micSource) micSource.disconnect();
+  micBar.style.width = "0%";
+  stream?.getTracks().forEach(t => t.stop());
+  document.getElementById("endBtn").disabled = true;
+  statusEl.textContent = "Building Packet...";
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify({ type: "end_sweep" }));
+  }
+  if (currentSweepId) startPollingStatus(currentSweepId);
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+﻿# Secrets & environment
+.env
+.env.*
+!.env.example
+
+# Python / venv / caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+torch/
+
+# Local sweep captures, room images, caches, and large media
+runs/
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.pdf
+*.pt
+*.pth
+
+# IDE / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
